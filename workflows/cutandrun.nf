@@ -785,7 +785,7 @@ workflow CUTANDRUN {
     * Collect software versions
     */
     ch_software_versions
-        .collectFile(storeDir: "${params.outdir}/pipeline_info", name: 'software_versions.yml', sort: true, newLine: true)
+        .collectFile(storeDir: "${params.outdir}/pipeline_info/${params.info_dir}/", name: 'software_versions.yml', sort: true, newLine: true)
 
 }
 
@@ -803,7 +803,7 @@ workflow.onComplete {
     }
     def jsonStr = JsonOutput.toJson(params)
     def pretty  = JsonOutput.prettyPrint(jsonStr)
-    file("${params.outdir ?: '.'}/pipeline_info/params.json").text = pretty
+    file("${params.outdir ?: '.'}/pipeline_info/${params.info_dir}/params.json").text = pretty
 
 }
 
