@@ -415,13 +415,13 @@ ss <- read.csv(ss_csv)
 if (grepl('dummy_file', cmp_file)){
     error_message <- paste(cmp_file, "is a dummy file! Provide --comparison path/to/comparison_file (a comparison table in csv, txt, tsv or rds format)!")
     write.table(
-        error_message, paste0(tgt, '.README.txt'), sep = '\n', quote=F, row.names = F, col.names = F
+        error_message, paste0(tgt, '.errors.txt'), sep = '\n', quote=F, row.names = F, col.names = F
     )
     quit()
 }else if (file.size(cmp_file) == 0){
    error_message <- paste( cmp_file, "is empty!")
    write.table(
-       error_message, paste0(tgt, '.README.txt'), sep = '\n', quote=F, row.names = F, col.names = F
+       error_message, paste0(tgt, '.errors.txt'), sep = '\n', quote=F, row.names = F, col.names = F
    )
    quit()
 }else if (grepl('.csv$', cmp_file)){
@@ -466,10 +466,34 @@ if (length(dp.list) == 0){
         paste("At least one row in", args[2], "should be a valid comparison, i.e. both test and control groups are present in", args[1], ".")
         )
     write.table(
-        error_message, paste0(tgt, '.README.txt'), sep = '\n', quote=F, row.names = F, col.names = F
+        error_message, paste0(tgt, '.errors.txt'), sep = '\n', quote=F, row.names = F, col.names = F
     )
     system('rm -r *_peaks/')
 }else{
     saveRDS(dp.list, paste(tgt, 'dp.rds', sep = '.'))
 }
 
+## write a copy of comparison table ####
+cmp %>% 
+    write.table(
+        'comparisons.csv',
+        sep = ',', quote = F, row.names = F
+    )
+
+## write out DE summary ####
+dp_sum <- lapply(
+    dp.list, 
+    function(ide){
+        lapply(ide, function(x){if(!is.null(x)){x$summary}}) %>% bind_rows()
+        }) %>% 
+    bind_rows()
+out.txt <- paste0('_README.', tgt, '.txt')
+headers <- c(
+    '# For each comparison, differential peaks are defined using two sets of FDR and fold change cutoffs, which correspond to columns is.sig and is.sig2 in [test group]_vs_[control group]/[test group]_vs_[control group].txt.', 
+    '# 1 = upregulation in test group, -1 = downregulation in test group, 0 = no significance.', 
+    '# Plots are based on the first cutoffs, i.e. column is.sig.')
+writeLines(headers, out.txt)
+dp_sum %>% 
+    write.table(
+        out.txt, append = T,
+        sep = '\t', quote = F, row.names = F)

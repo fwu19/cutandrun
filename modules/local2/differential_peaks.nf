@@ -10,9 +10,10 @@ process DIFFERENTIAL_PEAKS {
     tuple val(target), path ("counts/*"), path (samplesheet), path (comparison)
 
     output:
-    path ( "*.dp.rds" ), emit: data, optional:true
     path ('versions.yml'), emit: versions
-    path ( "*_peaks" ), optional:true
+    path ( "*_peaks" ), emit: dp, optional:true
+    path ( "*.dp.rds" ), emit: dp_rds, optional:true
+    path ( "_README.*" ), emit: dp_readme, optional:true
 
     script:
     def args = task.ext.args ?: ''

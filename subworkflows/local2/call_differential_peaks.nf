@@ -70,15 +70,15 @@ workflow CALL_DIFFERENTIAL_PEAKS {
         )
         ch_cts = COLLECT_COUNT_MATRIX.out.cts
         ch_versions = ch_versions.mix(COLLECT_COUNT_MATRIX.out.versions)
-        }
 
         DIFFERENTIAL_PEAKS(
                 ch_cts
                 .combine(samplesheet)
                 .combine(Channel.fromPath( params.comparison, checkIfExists: true ))
         )
-        ch_dp = DIFFERENTIAL_PEAKS.out.data
+        ch_dp = DIFFERENTIAL_PEAKS.out.dp_rds
         ch_versions = ch_versions.mix(DIFFERENTIAL_PEAKS.out.versions)
+        }
 
 
     if ([ 'group', 'all', 'custom' ].any { it in use_igg }){
@@ -119,7 +119,7 @@ workflow CALL_DIFFERENTIAL_PEAKS {
                 .combine(samplesheet_combine_igg)
                 .combine(Channel.fromPath( params.comparison, checkIfExists: true ))
         )
-        ch_dp_comb_igg = DIFFERENTIAL_PEAKS_COMB_IGG.out.data
+        ch_dp_comb_igg = DIFFERENTIAL_PEAKS_COMB_IGG.out.dp_rds
         ch_versions = ch_versions.mix(DIFFERENTIAL_PEAKS_COMB_IGG.out.versions)
     }
 

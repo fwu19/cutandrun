@@ -1,5 +1,5 @@
 process BIGWIG_AVERAGE {
-    tag "$group"
+    tag "${meta[0]}"
     label 'process_medium'
 
     conda "bioconda::deeptools=3.5.1"

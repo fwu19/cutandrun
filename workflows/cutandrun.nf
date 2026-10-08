@@ -83,7 +83,7 @@ if ((caller_list + callers).unique().size() != caller_list.size()) {
 }
 
 // Check IgG usage
-def igg_list = ['individual', 'all', 'custom', 'saved', 'none']
+def igg_list = ['individual', 'group', 'all', 'custom', 'saved', 'none']
 use_igg = params.use_igg ? params.use_igg.split(',').collect{ it.trim().toLowerCase()} : ['individual']
 if ((igg_list + use_igg).unique().size() != igg_list.size()) {
     exit 1, "Invalid IgG usage option: ${params.use_igg}. Valid options: ${igg_list.join(', ')}"
