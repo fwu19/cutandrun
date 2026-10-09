@@ -7,31 +7,22 @@ process MAKE_REPORT {
     tag "Make plots of read and peak metrics "
 
     input:
-    path( samplesheet, stageAs: "sample_sheet.csv" )
-    path( read_metrics )
-    path( "fragment_lengths/*" )
-    path( "original_peaks/?/*")
-    path( "original_peak_widths/?/*")
-    path( "reads_in_peak/?/*" )
-    path( "replicated_peaks/*" )
-    path( "consensus_peaks/*" )
-    path( "consensus_beds/*" )
-    path( "consensus_annotation/*" )
+    path( "sample_sheet.csv" )
+    path( "read_qc.rds" )
+    path( "original_peak_qc.rds")
+    path( "consensus_peak_qc.rds" )
     path( "differential_peaks/" )
     path( "report" )
 
     output:
-    path ( "data.rds" )
-    path ( "*.{Rmd,html}" )
+    path ( "*.{Rmd,rmd,html}" )
     path ( 'versions.yml' ), emit: versions
 
     script:
     def args = task.ext.args ?: ''
     def suffix = task.ext.suffix ?: ""
     """
-    cat_rmd.r
-    mv report.Rmd 00_analysis_report${suffix}.Rmd
-    render_rmd.r 00_analysis_report${suffix}.Rmd
+    render_rmd.r $suffix
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":

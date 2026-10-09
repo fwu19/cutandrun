@@ -14,9 +14,13 @@ include { ORIGINAL_PEAK_WIDTHS as ORIGINAL_PEAK_WIDTHS_COMB_IGG          } from 
 include { REPLICATED_PEAKS as REPLICATED_PEAKS_COMB_IGG              } from '../../modules/local2/replicated_peaks'
 include { CONSENSUS_PEAKS as CONSENSUS_PEAKS_COMB_IGG               } from '../../modules/local2/consensus_peaks'
 include { ANNOTATE_CONSENSUS_PEAKS as ANNOTATE_CONSENSUS_PEAKS_COMB_IGG      } from '../../modules/local2/annotate_consensus_peaks'
+include { PEAK_METRICS                  } from '../../modules/local2/peak_metrics'
+include { PEAK_METRICS as PEAK_METRICS_COMB_IGG                  } from '../../modules/local2/peak_metrics'
 
 workflow QC_PEAKS {
     take:
+    ch_read_qc
+
     peaks_seacr_filtered
     peaks_seacr_igg
     peaks_seacr_noigg
@@ -47,6 +51,8 @@ workflow QC_PEAKS {
 
     main:
     ch_versions = Channel.empty()
+    ch_original_peak_qc = Channel.empty()
+    ch_consensus_peak_qc = Channel.empty()
         ch_orig_csv = Channel.empty()
         ch_orig_widths = Channel.empty()
         ch_rip = Channel.empty()
@@ -55,6 +61,8 @@ workflow QC_PEAKS {
         ch_conp_bed = Channel.empty()
         ch_conp_csv = Channel.empty()
         ch_conp_ann = Channel.empty()
+    ch_original_peak_qc_comb_igg = Channel.empty()
+    ch_consensus_peak_qc_comb_igg = Channel.empty()
         ch_orig_csv_comb_igg = Channel.empty()
         ch_orig_widths_comb_igg = Channel.empty()
         ch_rip_comb_igg = Channel.empty()
@@ -63,6 +71,10 @@ workflow QC_PEAKS {
         ch_conp_bed_comb_igg = Channel.empty()
         ch_conp_csv_comb_igg = Channel.empty()
         ch_conp_ann_comb_igg = Channel.empty()
+
+    if (!params.run_read_qc){
+        ch_read_qc = file("${srcdir}/${params.cache_dir}/read_qc.rds").exists() ? Channel.fromPath("${srcdir}/${params.cache_dir}/read_qc.rds", checkIfExists: true) : Channel.empty()
+    }
 
     if ('individual' in use_igg){
         // get pre-generated peak files
@@ -204,6 +216,24 @@ workflow QC_PEAKS {
         )
         ch_conp_ann = ANNOTATE_CONSENSUS_PEAKS.out.txt
         // ch_conp_ann.view()
+
+        /*
+        * Collect peak metrics
+        */
+        PEAK_METRICS(
+            samplesheet,
+            ch_read_qc.ifEmpty([]),
+            ch_orig_csv.collect().ifEmpty([]),
+            ch_orig_widths.collect().ifEmpty([]),
+            ch_rip.collect().ifEmpty([]),
+            ch_rep_csv.collect().ifEmpty([]),
+            ch_conp_csv.collect().ifEmpty([]),
+            ch_conp_bed.collect{it[1]}.ifEmpty([]),
+            ch_conp_ann.collect().ifEmpty([])
+        )
+        ch_original_peak_qc = PEAK_METRICS.out.original_peak_qc
+        ch_consensus_peak_qc = PEAK_METRICS.out.consensus_peak_qc
+        ch_versions = PEAK_METRICS.out.versions
     }
 
     if ([ 'group', 'all', 'custom' ].any { it in use_igg }){
@@ -345,24 +375,35 @@ workflow QC_PEAKS {
         )
         ch_conp_ann_comb_igg = ANNOTATE_CONSENSUS_PEAKS_COMB_IGG.out.txt
         // ch_conp_ann.view()
+
+        /*
+        * Collect peak metrics
+        */
+        PEAK_METRICS_COMB_IGG(
+            samplesheet,
+            ch_read_qc.ifEmpty([]),
+            ch_orig_csv_comb_igg.collect().ifEmpty([]),
+            ch_orig_widths_comb_igg.collect().ifEmpty([]),
+            ch_rip_comb_igg.collect().ifEmpty([]),
+            ch_rep_csv_comb_igg.collect().ifEmpty([]),
+            ch_conp_csv_comb_igg.collect().ifEmpty([]),
+            ch_conp_bed_comb_igg.collect{it[1]}.ifEmpty([]),
+            ch_conp_ann_comb_igg.collect().ifEmpty([])
+        )
+        ch_original_peak_qc_comb_igg = PEAK_METRICS_COMB_IGG.out.original_peak_qc
+        ch_consensus_peak_qc_comb_igg = PEAK_METRICS_COMB_IGG.out.consensus_peak_qc
+        ch_versions = PEAK_METRICS_COMB_IGG.out.versions
+
     }
 
     emit:
-    rip = ch_rip
-    orig_csv = ch_orig_csv
-    orig_widths = ch_orig_widths
-    rep_bed = ch_rep_bed
-    rep_csv = ch_rep_csv
+    original_peak_qc = ch_original_peak_qc
+    consensus_peak_qc = ch_consensus_peak_qc
     conp_bed = ch_conp_bed
-    conp_csv = ch_conp_csv
     conp_ann = ch_conp_ann
-    rip_comb_igg = ch_rip_comb_igg
-    orig_csv_comb_igg = ch_orig_csv_comb_igg
-    orig_widths_comb_igg = ch_orig_widths_comb_igg
-    rep_bed_comb_igg = ch_rep_bed_comb_igg
-    rep_csv_comb_igg = ch_rep_csv_comb_igg
+    original_peak_qc_comb_igg = ch_original_peak_qc_comb_igg
+    consensus_peak_qc_comb_igg = ch_consensus_peak_qc_comb_igg
     conp_bed_comb_igg = ch_conp_bed_comb_igg
-    conp_csv_comb_igg = ch_conp_csv_comb_igg
     conp_ann_comb_igg = ch_conp_ann_comb_igg
     versions = ch_versions
 }

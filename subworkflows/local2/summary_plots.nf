@@ -22,6 +22,7 @@ workflow SUMMARY_PLOTS {
     use_igg
     gene_gtf
     gene_bed
+    srcdir
 
     main:
     ch_versions = Channel.empty()
@@ -39,6 +40,20 @@ workflow SUMMARY_PLOTS {
     /*
     * Convert markdup.bam files to markdup.CPM.bigwig for genome browser
     */
+    if(!params.run_mark_dups){
+        Channel.fromPath("${srcdir}/csv/genome_coverage.markdup_bigwig.csv")
+            .splitCsv(header: true)
+            .map { row ->
+                row.is_control = row.is_control.toBoolean()
+                def meta_map = row.clone()
+                def column_names = meta_map.keySet().toList()
+                def last_column_name = column_names[-1]
+                def last_column_value = meta_map.remove(last_column_name)
+                def prefixed_value = "${srcdir}/${last_column_value}"
+                return [ meta_map, prefixed_value ]
+            }
+            .set { ch_bigwig }
+    }
 
     BIGWIG_AVERAGE(
         ch_bigwig

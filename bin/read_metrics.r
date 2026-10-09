@@ -5,9 +5,12 @@ library(dplyr)
 
 args <- commandArgs(T)
 
-in_files <- file.path('multiqc_data', c('multiqc_bowtie2.txt', 'multiqc_bowtie2_1.txt', 'multiqc_picard_dups.txt'))
+# in_files <- file.path('multiqc_data', c('multiqc_bowtie2.txt', 'multiqc_bowtie2_1.txt', 'multiqc_picard_dups.txt'))
 
-## metadata ####
+## read sample sheet ####
+ss <- read.csv('sample_sheet.csv')
+
+## collect read metrics ####
 bt2_target <- read.delim('multiqc_data/multiqc_bowtie2.txt') %>% 
   mutate(
     id = Sample,
@@ -21,7 +24,7 @@ bt2_spikein <- read.delim('multiqc_data/multiqc_bowtie2_1.txt') %>%
     overall_alignment_rate = overall_alignment_rate/100 
   )
 
-meta <- bt2_target %>% 
+ms <- bt2_target %>% 
   dplyr::select(-Sample) %>% 
   left_join(
       bt2_spikein %>% 
@@ -29,7 +32,7 @@ meta <- bt2_target %>%
     by = 'id', suffix = c('_target', '_spikein')
   ) %>% 
   relocate(id)
-colnames(meta)[2:ncol(meta)] <- paste('bt2', colnames(meta), sep = '_')[2:ncol(meta)]
+colnames(ms)[2:ncol(ms)] <- paste('bt2', colnames(ms), sep = '_')[2:ncol(ms)]
 
 if (file.exists('multiqc_data/multiqc_picard_dups.txt')){
   dedup <- read.delim('multiqc_data/multiqc_picard_dups.txt') %>% 
@@ -38,13 +41,41 @@ if (file.exists('multiqc_data/multiqc_picard_dups.txt')){
     dplyr::rename_with(tolower) 
   colnames(dedup)[2:ncol(dedup)] <- paste('dedup', colnames(dedup), sep = '_')[2:ncol(dedup)]
 
-  meta <- meta %>% 
+  ms <- ms %>% 
     left_join(
       dedup,
       by = c('id')
     ) 
 }
 
-meta %>% 
-  write.table('read_metrics.csv', sep = ',', quote = F, row.names = F)
+dat <- list()
+dat$reads <- ms %>% 
+  left_join(
+    ss %>% dplyr::select(id, group, sample_group, target, sample_replicate), 
+    by = 'id'
+  )
 
+## collect fragment lengths ####
+if (dir.exists('fragment_lengths')){
+  length.list <- list.files('fragment_lengths/', pattern = 'fragment_lengths', full.names = T, recursive = T)
+  
+  dat$frag_lens <- bind_rows(lapply(
+    length.list,
+    function(fname){
+      if(file.size(fname) > 1 ){
+        read.delim(fname, header = F, col.names = c('length','count'), colClasses = 'numeric') %>%
+          mutate(
+            weight = count/sum(count),
+            id = gsub('.fragment_lengths.txt','',basename(fname)))
+      }
+    })) %>% 
+    left_join(
+      dat$reads %>% dplyr::select(id,sample_group, target, sample_replicate),
+      by = 'id'
+    )
+  
+}
+
+## save results ####
+dat %>% 
+  saveRDS('read_qc.rds')

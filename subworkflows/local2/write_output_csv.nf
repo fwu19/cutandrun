@@ -7,6 +7,7 @@ nextflow.enable.dsl=2
 include { WRITE_CSV as WRITE_CSV_BT2 } from '../../modules/local2/write_csv.nf'
 include { WRITE_CSV as WRITE_CSV_MARKDUP_BDG } from '../../modules/local2/write_csv.nf'
 include { WRITE_CSV as WRITE_CSV_DEDUP_BDG } from '../../modules/local2/write_csv.nf'
+include { WRITE_CSV as WRITE_CSV_MARKDUP_BIGWIG } from '../../modules/local2/write_csv.nf'
 include { WRITE_CSV as WRITE_CSV_MACS2_NARROW_NOIGG } from '../../modules/local2/write_csv.nf'
 include { WRITE_CSV as WRITE_CSV_MACS2_NARROW_FILTERED } from '../../modules/local2/write_csv.nf'
 include { WRITE_CSV as WRITE_CSV_MACS2_NARROW_IGG } from '../../modules/local2/write_csv.nf'
@@ -31,6 +32,7 @@ workflow WRITE_OUTPUT_CSV {
     samtools_bam_bai_markdup
     bedgraph_markdup
     bedgraph_dedup
+    bigwig_markdup
     macs2_narrow_noigg
     macs2_narrow_filtered
     macs2_narrow
@@ -88,6 +90,17 @@ workflow WRITE_OUTPUT_CSV {
         WRITE_CSV_DEDUP_BDG(
             bdg_dd,
             "genome_coverage.dedup_bdg.csv"
+        )
+
+        bigwig_markdup
+                .map {
+                    it -> it[0] + [markdup_bigwig: "1_individual_samples/03_genome_coverage/normalized_bigwig/${it[1]?.name ?: ' '}"]
+                    }
+                .collect()
+                .set{bw_md}
+        WRITE_CSV_MARKDUP_BIGWIG(
+            bw_md,
+            "genome_coverage.markdup_bigwig.csv"
         )
 
     }

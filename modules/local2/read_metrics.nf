@@ -7,10 +7,12 @@ process READ_METRICS {
     container "docker://fwu19/r-libs:4.1.2"
 
     input:
+    path ('sample_sheet.csv')
     path ("multiqc_data/*")
+    path ("fragment_lengths/*")
 
     output:
-    path( "*.csv" ), emit: csv
+    path( "*.rds" ), emit: data
     path ('versions.yml'), emit: versions
 
     script:
@@ -23,5 +25,5 @@ process READ_METRICS {
     END_VERSIONS
 
     """
-    
+
 }

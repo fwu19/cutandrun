@@ -475,15 +475,14 @@ workflow CUTANDRUN {
     /*
     * SUBWORKFLOW: QC reads
     */
-    ch_read_metrics = Channel.empty()
-    ch_frag_lens = Channel.empty()
+    ch_read_qc = Channel.empty()
     if (params.run_read_qc){
         QC_READS(
+            samplesheet,
             ch_multiqc_data,
             ch_samtools_bam
         )
-        ch_read_metrics = QC_READS.out.read_metrics
-        ch_frag_lens = QC_READS.out.frag_lens
+        ch_read_qc = QC_READS.out.read_qc
         ch_software_versions = ch_software_versions.mix(QC_READS.out.versions)
     }
 
@@ -544,22 +543,17 @@ workflow CUTANDRUN {
     /*
     * SUBWORKFLOW: QC peaks
     */
-    ch_orig_csv = Channel.empty()
-    ch_orig_widths = Channel.empty()
-    ch_rip = Channel.empty()
-    ch_rep_csv = Channel.empty()
-    ch_conp_csv = Channel.empty()
+    ch_original_peak_qc = Channel.empty()
+    ch_consensus_peak_qc = Channel.empty()
     ch_conp_bed = Channel.empty()
     ch_conp_ann = Channel.empty()
-    ch_orig_csv_comb_igg = Channel.empty()
-    ch_orig_widths_comb_igg = Channel.empty()
-    ch_rip_comb_igg = Channel.empty()
-    ch_rep_csv_comb_igg = Channel.empty()
-    ch_conp_csv_comb_igg = Channel.empty()
+    ch_original_peak_qc_comb_igg = Channel.empty()
+    ch_consensus_peak_qc_comb_igg = Channel.empty()
     ch_conp_bed_comb_igg = Channel.empty()
     ch_conp_ann_comb_igg = Channel.empty()
     if (params.run_peak_qc){
         QC_PEAKS(
+            ch_read_qc,
             peaks_seacr_filtered,
             peaks_seacr_igg,
             peaks_seacr_noigg,
@@ -584,19 +578,13 @@ workflow CUTANDRUN {
             params.gtf ? file(params.gtf, checkIfExists: true) : ch_dummy_file,
             srcdir
         )
-        ch_orig_csv = QC_PEAKS.out.orig_csv
-        ch_orig_widths = QC_PEAKS.out.orig_widths
-        ch_rip = QC_PEAKS.out.rip
-        ch_rep_csv = QC_PEAKS.out.rep_csv
-        ch_conp_csv = QC_PEAKS.out.conp_csv
+        ch_original_peak_qc = QC_PEAKS.out.original_peak_qc
+        ch_consensus_peak_qc = QC_PEAKS.out.consensus_peak_qc
+        ch_original_peak_qc_comb_igg = QC_PEAKS.out.original_peak_qc_comb_igg
+        ch_consensus_peak_qc_comb_igg = QC_PEAKS.out.consensus_peak_qc_comb_igg
         ch_conp_bed = QC_PEAKS.out.conp_bed
-        ch_conp_ann = QC_PEAKS.out.conp_ann
-        ch_orig_csv_comb_igg = QC_PEAKS.out.orig_csv_comb_igg
-        ch_orig_widths_comb_igg = QC_PEAKS.out.orig_widths_comb_igg
-        ch_rip_comb_igg = QC_PEAKS.out.rip_comb_igg
-        ch_rep_csv_comb_igg = QC_PEAKS.out.rep_csv_comb_igg
-        ch_conp_csv_comb_igg = QC_PEAKS.out.conp_csv_comb_igg
         ch_conp_bed_comb_igg = QC_PEAKS.out.conp_bed_comb_igg
+        ch_conp_ann = QC_PEAKS.out.conp_ann
         ch_conp_ann_comb_igg = QC_PEAKS.out.conp_ann_comb_igg
         ch_software_versions = ch_software_versions.mix(QC_PEAKS.out.versions)
     }
@@ -627,25 +615,14 @@ workflow CUTANDRUN {
     */
     if (params.run_reporting){
         GENERATE_REPORT(
-            ch_read_metrics,
-            ch_frag_lens,
+            ch_read_qc,
             samplesheet,
-            ch_orig_csv,
-            ch_orig_widths,
-            ch_rip,
-            ch_rep_csv,
-            ch_conp_csv,
-            ch_conp_bed,
-            ch_conp_ann,
+            ch_original_peak_qc,
+            ch_consensus_peak_qc,
             ch_dp,
             samplesheet_combine_igg,
-            ch_orig_csv_comb_igg,
-            ch_orig_widths_comb_igg,
-            ch_rip_comb_igg,
-            ch_rep_csv_comb_igg,
-            ch_conp_csv_comb_igg,
-            ch_conp_bed_comb_igg,
-            ch_conp_ann_comb_igg,
+            ch_original_peak_qc_comb_igg,
+            ch_consensus_peak_qc_comb_igg,
             ch_dp_comb_igg,
             use_igg,
             params.report_dir ? Channel.fromPath("${params.report_dir}", type: 'dir', checkIfExists: true) : Channel.fromPath("$projectDir/assets/local/report/", type: 'dir', checkIfExists: true),
@@ -670,7 +647,8 @@ workflow CUTANDRUN {
             ch_dp_comb_igg,
             use_igg,
             params.gtf ? file(params.gtf, checkIfExists: true) : ch_dummy_file,
-            params.gene_bed ? file(params.gene_bed, checkIfExists: true) : "$projectDir/assets/dummy_file.txt"
+            params.gene_bed ? file(params.gene_bed, checkIfExists: true) : "$projectDir/assets/dummy_file.txt",
+            srcdir
         )
         ch_software_versions = ch_software_versions.mix(SUMMARY_PLOTS.out.versions)
     }
@@ -726,8 +704,7 @@ workflow CUTANDRUN {
         if (params.run_reporting){
             GENERATE_REPORT_PROCESS_CONTROLS(
                 samplesheet,
-                ch_read_metrics,
-                ch_frag_lens.collect{it[1]},
+                ch_read_qc,
                 QC_PROCESS_CONTROLS.out.orig_csv.collect{it[1]},
                 QC_PROCESS_CONTROLS.out.orig_widths.collect{it[1]},
                 QC_PROCESS_CONTROLS.out.rip.collect{it[1]},
@@ -758,6 +735,7 @@ workflow CUTANDRUN {
             ch_samtools_bam_markdup.join(ch_samtools_bai_markdup),
             ch_bedgraph_markdup,
             ch_bedgraph_dedup,
+            ch_bigwig_markdup,
             peaks_narrow_noigg,
             peaks_narrow_filtered,
             peaks_narrow_igg,

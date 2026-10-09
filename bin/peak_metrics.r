@@ -8,70 +8,33 @@ library(GenomicRanges)
 
 args <- as.vector(commandArgs(T))
 
-input.files <- c('sample_sheet.csv', 'read_metrics.csv')
-if (sum(file.exists(input.files))<2){
-  stop ('Provide sample_sheet.csv and read_metrics.csv!')
+if (!file.exists('sample_sheet.csv')){
+  stop ('Provide sample_sheet.csv!')
 }
 
 input.dirs <- c(
-  'fragment_lengths',
   'original_peaks',
   'original_peak_widths',
   'reads_in_peak',
   'replicated_peaks',
   'consensus_peaks',
   'consensus_beds',
-  'consensus_annotation',
-  'differential_peaks'
+  'consensus_annotation'
 )
   
-dat <- list()
 
 ## read sample sheet ####
 ss <- read.csv('sample_sheet.csv')
 targets <- sort(setdiff(unique(ss$target), c('IgG', 'Input', 'input'))) # targets to make QC plots
 sample_groups <- sort(unique(ss$sample_group))
-dat$ss <- ss
 
-## reads dat ####
+## import read metrics ####
+read_metrics <- readRDS('read_qc.rds')
+
+## original peaks dat ####
 {
-## get read metrics ####
-if (file.exists('read_metrics.csv')){
-  dat$meta <- read.csv('read_metrics.csv') %>% 
-    left_join(
-      ss %>% dplyr::select(id, group, sample_group, target, sample_replicate), 
-      by = 'id'
-    )
-  meta <- dat$meta # for plotting
+  dat <- list()
   
-}
-
-## get fragment lengths ####
-if (dir.exists('fragment_lengths')){
-  length.list <- list.files('fragment_lengths/', pattern = 'fragment_lengths', full.names = T, recursive = T)
-  
-  dat$frag_lens <- bind_rows(lapply(
-    length.list,
-    function(fname){
-      if(file.size(fname) > 1 ){
-        read.delim(fname, header = F, col.names = c('length','count'), colClasses = 'numeric') %>%
-          mutate(
-            weight = count/sum(count),
-            id = gsub('.fragment_lengths.txt','',basename(fname)))
-      }
-    })) %>% 
-    left_join(
-      dat$meta %>% dplyr::select(id,sample_group, target, sample_replicate),
-      by = 'id'
-    )
-  
-}
-  
-  
-}
-
-## peaks dat ####
-{
 ## get metrics of the entire set of original peaks ####
 if (dir.exists('original_peaks')){
   peak.metrics <- list.files('original_peaks', full.names = T, pattern = 'original_peaks', recursive = T)
@@ -87,7 +50,7 @@ if (dir.exists('original_peaks')){
       }
       )) %>% 
       left_join(
-        dat$meta %>% dplyr::select(id,sample_group, target, sample_replicate),
+        ss %>% dplyr::select(id,sample_group, target, sample_replicate),
         by = 'id'
       )
   }
@@ -132,7 +95,7 @@ if (dir.exists('reads_in_peak')){
       }
     })) %>% 
     left_join(
-      dat$meta %>% dplyr::select(id,sample_group, target, sample_replicate,bt2_total_aligned_target),
+      read_metrics$reads %>% dplyr::select(id,sample_group, target, sample_replicate,bt2_total_aligned_target),
       by = 'id'
     ) %>% 
     mutate(
@@ -148,18 +111,26 @@ if (dir.exists('reads_in_peak')){
   
 }
 
+  ## save results ####
+  if (length(dat) > 0){
+    dat %>% 
+      saveRDS('original_peak_qc.rds')
+  }
+  
 
 }
 
 ## conp dat ####
 {
+  dat <- list()
+  
 ## get metrics of replicated peaks ####
 if (dir.exists('replicated_peaks')){
   rep.metrics <- list.files('replicated_peaks', full.names = T, pattern = 'replicated_peaks', recursive = T)
   if (length(rep.metrics) > 0){
     dat$nreps <- bind_rows(lapply(rep.metrics, read.csv)) %>% 
       left_join(
-        dat$meta %>% 
+        ss %>% 
           dplyr::select(group,sample_group, target) %>% 
           unique.data.frame(),
         by = 'group'
@@ -270,20 +241,10 @@ if (dir.exists('consensus_annotation')){
   if(length(dat$conp_ann)==0){dat$conp_ann <- NULL}
 }
 
-
+  ## save results ####
+  if (length(dat) > 0){
+    dat %>% 
+      saveRDS('consensus_peak_qc.rds')
+  }
+  
 }
-
-## Save results ####
-saveRDS(dat, 'data.rds')
-
-
-## prepare report.Rmd ####
-file.copy('report/report.setup.Rmd', 'report.Rmd')
-if (file.exists('read_metrics.csv')){file.append('report.Rmd', 'report/report.read_qc.Rmd')}
-if (dir.exists('original_peaks')){file.append('report.Rmd', 'report/report.orig_qc.Rmd')}
-if (dir.exists('consensus_peaks')){file.append('report.Rmd', 'report/report.conp_qc.Rmd')}
-if (dir.exists('differential_peaks')){
-  file.append('report.Rmd', 'report/report.diff_peaks.Rmd')
-}
-file.append('report.Rmd', 'report/report.deliverables.Rmd')
-file.append('report.Rmd', 'report/report.methods.Rmd')
