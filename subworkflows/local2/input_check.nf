@@ -27,7 +27,8 @@ workflow INPUT_CHECK {
     samplesheet = SAMPLESHEET_CHECK.out.csv
 
     fastq = samplesheet
-        .splitCsv ( header:true, sep:"," )
+        .splitCsv ( header:true, sep:",", quote: '"' )
+        .map { format_csv(it) }
         .map { get_samplesheet_paths(it) }
         .map {
             meta, fastq ->
@@ -58,7 +59,7 @@ workflow INPUT_CHECK {
         samplesheet_comb_igg = GROUP_IGG.out.csv
 
         GROUP_IGG.out.csv
-            .splitCsv ( header:true, sep:"," )
+            .splitCsv ( header:true, sep:",", quote: '"' )
             .map { format_csv(it) }
             .set { meta_igg }
 
@@ -77,25 +78,18 @@ workflow INPUT_CHECK {
 
 // Function to get list of [ meta, [ fastq_1, fastq_2 ] ]
 def get_samplesheet_paths(LinkedHashMap row) {
-    def meta = row
-    meta.single_end    = meta.single_end.toBoolean()
-    meta.is_control    = meta.is_control.toBoolean()
-    meta.call_peak       = meta.call_peak.toBoolean()
-    meta.call_rep_peak   = meta.call_rep_peak.toBoolean()
-    meta.call_con_peak   = meta.call_con_peak.toBoolean()
-
 
     def array = []
     if (!file(row.fastq_1).exists()) {
         exit 1, "ERROR: Please check input samplesheet -> Read 1 FastQ file does not exist!\n${row.fastq_1}"
     }
-    if (meta.single_end) {
-        array = [ meta, [ file(row.fastq_1) ] ]
+    if (row.single_end) {
+        array = [ row, [ file(row.fastq_1) ] ]
     } else {
         if (!file(row.fastq_2).exists()) {
             exit 1, "ERROR: Please check input samplesheet -> Read 2 FastQ file does not exist!\n${row.fastq_2}"
         }
-        array = [ meta, [ file(row.fastq_1), file(row.fastq_2) ] ]
+        array = [ row, [ file(row.fastq_1), file(row.fastq_2) ] ]
     }
     return array
 }
@@ -103,11 +97,19 @@ def get_samplesheet_paths(LinkedHashMap row) {
 // Function to get list of [ meta, [ fastq_1, fastq_2 ] ]
 def format_csv(LinkedHashMap row) {
     def meta = row
-    meta.single_end    = meta.single_end.toBoolean()
-    meta.is_control    = meta.is_control.toBoolean()
-    meta.call_peak       = meta.call_peak.toBoolean()
-    meta.call_rep_peak   = meta.call_rep_peak.toBoolean()
-    meta.call_con_peak   = meta.call_con_peak.toBoolean()
+    [
+        'single_end',
+        'is_control',
+        'call_peak',
+        'call_seacr_peak',
+        'call_macs2_peak',
+        'call_rep_peak',
+        'call_con_peak'
+    ].each { column ->
+        if (meta.containsKey(column)) {
+            meta[column] = meta[column].toBoolean()
+        }
+    }
 
     return meta
 }

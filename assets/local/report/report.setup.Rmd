@@ -510,9 +510,12 @@ plot_volcano <- function(df, out.prefix = 'volcano', plot.title = "", save.plot 
 ```
 
 ```{r read_input}
-dat <- readRDS('data.rds')
-ss <- dat$ss
-meta <- dat$meta
+ss <- read.csv('sample_sheet.csv')
+dat <- list()
+if (file.exists('read_qc.rds')){ dat <- readRDS('read_qc.rds')}
+if (file.exists('original_peak_qc.rds')){ dat <- c(dat, readRDS('original_peak_qc.rds'))}
+if (file.exists('consensus_peak_qc.rds')){ dat <- c(dat, readRDS('consensus_peak_qc.rds'))}
+meta <- dat$reads
 targets <- sort(setdiff(unique(meta$target), c('IgG', 'Input'))) # targets to make QC plots
 
 figs <- list()
@@ -729,12 +732,12 @@ if (qc %in% names(dat)){
 
 ```{r dp}
 
-dp.rds <- 'dp.rds'
-if (file.exists(dp.rds)){
-  dp.list <- readRDS(dp.rds) # by conp, then by cmp
-}
-
-if (exists('dp.list')){
+if (dir.exists('differential_peaks')){
+  dp.list <- list()
+  for (fname in list.files('differential_peaks', full.names = T)){
+    dp.list <- c(dp.list, readRDS(fname))
+  }
+  
   dp_sum <- bind_rows(lapply(dp.list, function(dp){
     bind_rows(lapply(dp, function(x){if(!is.null(x)){x$summary}}))
   })) %>% 

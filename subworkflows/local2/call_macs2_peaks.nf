@@ -64,7 +64,7 @@ workflow CALL_MACS2_PEAKS {
     bam_markdup
         .map { it -> [ it[0].control_group, it[0], it[1] ] }
         .branch {
-            target: it[1].is_control == false
+            target: it[1].is_control == false && it[1].call_macs2_peak == true
             control: it[1].is_control == true
         }
         .set { ch_bam }

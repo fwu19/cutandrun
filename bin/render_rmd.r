@@ -7,8 +7,8 @@ args <- as.vector(commandArgs(T))
 ## prepare report.Rmd ####
 file.copy('report/report.setup.Rmd', 'report.Rmd')
 if (file.exists('read_qc.rds')){file.append('report.Rmd', 'report/report.read_qc.Rmd')}
-if (dir.exists('original_peaks_qc.rds')){file.append('report.Rmd', 'report/report.orig_qc.Rmd')}
-if (dir.exists('consensus_peaks_qc.rds')){file.append('report.Rmd', 'report/report.conp_qc.Rmd')}
+if (file.exists('original_peak_qc.rds')){file.append('report.Rmd', 'report/report.orig_qc.Rmd')}
+if (file.exists('consensus_peak_qc.rds')){file.append('report.Rmd', 'report/report.conp_qc.Rmd')}
 if (dir.exists('differential_peaks')){
   file.append('report.Rmd', 'report/report.diff_peaks.Rmd')
 }

@@ -15,7 +15,7 @@ add_col <- function(df, col, default.value){
 
 add_metadata <- function(ss, meta_csv){
     ## update with metadata if provided
-    # metadata contains a required columns id and optional columns: sample_group, sample_replicate, target, control, call_peak, call_rep_peak, call_con_peak
+    # metadata contains a required columns id and optional columns: sample_group, sample_replicate, target, control, call_seacr_peak, call_macs2_peak, call_rep_peak, call_con_peak
     
     if (file_test('-f', meta_csv) & grepl('.csv$', meta_csv) & !grepl('dummy', meta_csv)){
         meta <- read.csv(meta_csv)
@@ -32,7 +32,8 @@ add_metadata <- function(ss, meta_csv){
         add_col('target', ss$id) %>% 
         add_col('sample_replicate', 1) %>% 
         add_col('control', "") %>% 
-        add_col('call_peak', 'true') %>% 
+        add_col('call_seacr_peak', 'true') %>% 
+        add_col('call_macs2_peak', 'true') %>% 
         add_col('call_rep_peak', 'true') %>% 
         add_col('call_con_peak', 'true') %>% 
         mutate(
@@ -54,11 +55,12 @@ add_metadata <- function(ss, meta_csv){
             control = ifelse(is.na(control), "", control), # convert NA to ""
             is_control = ifelse(id %in% controls, 'true', 'false'),
             control_group = ifelse(is_control == 'true', id, control),
-            call_peak = ifelse(is_control == 'true', 'false', call_peak),
+            call_seacr_peak = ifelse(is_control == 'true', 'false', call_seacr_peak),
+            call_macs2_peak = ifelse(is_control == 'true', 'false', call_macs2_peak),
             call_rep_peak = ifelse(is_control == 'true', 'false', call_rep_peak),
             call_con_peak = ifelse(is_control == 'true', 'false', call_rep_peak)
         ) %>%
-        dplyr::relocate(id, group, replicate, single_end, is_control, control_group, control, fastq_1, fastq_2, target, sample_group, sample_replicate, call_peak, call_rep_peak, call_con_peak)
+        dplyr::relocate(id, group, replicate, single_end, is_control, control_group, control, fastq_1, fastq_2, target, sample_group, sample_replicate, call_seacr_peak, call_macs2_peak, call_rep_peak, call_con_peak)
     
     
     return(ss)
@@ -99,7 +101,8 @@ add_metadata_process_controls <- function(ss){
     ## add missing columns
     ss <- ss %>% 
         add_col('control', "") %>% 
-        add_col('call_peak', 'true') %>% 
+        add_col('call_seacr_peak', 'true') %>% 
+        add_col('call_macs2_peak', 'true') %>% 
         add_col('call_rep_peak', 'true') %>% 
         add_col('call_con_peak', 'true') %>% 
         mutate(
@@ -114,12 +117,13 @@ add_metadata_process_controls <- function(ss){
             control = ifelse(is.na(control), "", control), # convert NA to ""
             is_control = ifelse(id %in% controls, 'true', 'false'),
             control_group = ifelse(is_control == 'true', id, control),
-            call_peak = ifelse(is_control == 'true', 'false', call_peak),
+            call_seacr_peak = ifelse(is_control == 'true', 'false', call_seacr_peak),
+            call_macs2_peak = ifelse(is_control == 'true', 'false', call_macs2_peak),
             call_rep_peak = ifelse(is_control == 'true', 'false', call_rep_peak),
             call_con_peak = ifelse(is_control == 'true', 'false', call_rep_peak)
         ) %>%
         dplyr::select(-c(i,n)) %>% 
-        dplyr::relocate(id, group, replicate, single_end, is_control, control_group, control, fastq_1, fastq_2, target, sample_group, sample_replicate, call_peak, call_rep_peak, call_con_peak, sample_label)
+        dplyr::relocate(id, group, replicate, single_end, is_control, control_group, control, fastq_1, fastq_2, target, sample_group, sample_replicate, call_seacr_peak, call_macs2_peak, call_rep_peak, call_con_peak, sample_label)
     
     
     return(ss)
@@ -150,7 +154,7 @@ ss$control_group <- ifelse(ss$is_control == 'true', ss$igg_id, ss$control)
 ss$igg_id <- NULL
 
 ss %>% 
-    write.table(out_csv, sep = ',', quote = F, row.names = F)
+    write.table(out_csv, sep = ',', quote = T, row.names = F)
 
 
 

@@ -56,7 +56,7 @@ workflow CALL_SEACR_PEAKS {
     }
 
     bedgraph_markdup
-        .filter { it -> it[0].is_control == false }
+        .filter { it -> it[0].is_control == false && it[0].call_seacr_peak == true }
         .map{
             it -> [ it[0].control_group, it[0], it[1] ]
         }

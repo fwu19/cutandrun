@@ -18,10 +18,10 @@
 
 ```{r results='asis', fig.dim=dim.read }
 qc_read <- c("seq_depth", "aligned_reads", "aligned_pct", "aligned_reads_spikein", "dup_rate", "est_lib_size", "frag_lens")
-if (length(qc_read) == 0){
-  cat('No plots were found!')
-  quit()
-}
+# if (length(intersect(qc_read, names(figs))) == 0){
+#   cat('No plots were found!')
+#   quit()
+# }
 
 ## targeted proteins
 for (tgt in targets){
