@@ -9,7 +9,8 @@ library(dplyr)
 get_fastqs <- function(
     fq_dirs, workflow, 
     r1_pattern = "_S[0-9]+(_L[0-9]+)?_R1_",
-    r2_pattern = "_S[0-9]+(_L[0-9]+)?_R2_"
+    r2_pattern = "_S[0-9]+(_L[0-9]+)?_R2_",
+    pc_pattern = "^PC_.*K562"
     ){
     ## get paths to fastq files
     fqs <- normalizePath(grep('undetermined', list.files(fq_dirs, recursive = T, full.names = T, pattern = "fastq.gz"), invert = T, value = T, ignore.case = T))
@@ -40,7 +41,8 @@ get_fastqs <- function(
             sample_replicate = 1,
             target = id,
             control = "",
-            call_peak = 'true',
+            call_macs2_peak = 'true',
+            call_seacr_peak = 'true',
             call_rep_peak = 'true',
             call_con_peak = 'true'
         )
@@ -48,13 +50,13 @@ get_fastqs <- function(
     if (workflow == 'process_controls'){
         ss <- ss %>% 
             filter(
-                grepl("^PC_.*K562", id) # keep processing controls only
+                grepl(pc_pattern, id) # keep processing controls only
             )
         
     }else{
         ss <- ss %>% 
             filter(
-                !grepl("^PC_.*K562", id) # exclude processing controls
+                !grepl(pc_pattern, id) # exclude processing controls
             )
     }
     
@@ -64,14 +66,13 @@ get_fastqs <- function(
 
 ## read arguments ####
 args <- as.vector(commandArgs(T))
-lst <- strsplit(args, split = '=')
-for (x in lst){
-    assign(x[1],x[2])
-} # read arguments: workflow r1_pattern r2_pattern
-rm(lst)
+for (arg in strsplit(args, split = '=')){
+    assign(trimws(arg[1]), trimws(arg[2]))
+}
 
 if(!exists('r1_pattern')){r1_pattern <- "_S[0-9]+(_L[0-9]+)?_R1_"}
 if(!exists('r2_pattern')){r2_pattern <- "_S[0-9]+(_L[0-9]+)?_R2_"}
+if(!exists('pc_pattern')){pc_pattern <- '^PC_.*K562'}
 
 fqs <- list.files('fastq', full.names = T)
 if(file_test('-f', fqs[1])){
@@ -82,7 +83,7 @@ if(file_test('-f', fqs[1])){
     stop("--input_dir takes either path/to/fastq/dir or a file containing paths/to/fastq/dir (one path in each row)")
 }
 
-ss <- get_fastqs(input_dirs, workflow)
+ss <- get_fastqs(input_dirs, workflow, r1_pattern, r2_pattern, pc_pattern)
 
 ss %>% 
     write.table('input.csv', sep = ',', quote = F, row.names = F)

@@ -19,8 +19,6 @@ include { BEDTOOLS_INTERSECT as BROAD_COMB_IGG_BEDTOOLS_INTERSECT    } from "../
 include { FILTER_PEAKS as NARROW_COMB_IGG_FILTER                     } from "../../modules/local2/filter_peaks"
 include { FILTER_PEAKS as BROAD_COMB_IGG_FILTER                      } from "../../modules/local2/filter_peaks"
 
-include { BAM_COVERAGE                                               } from "../../modules/local2/bam_coverage"
-
 
 workflow CALL_MACS2_PEAKS {
     take:
@@ -44,6 +42,7 @@ workflow CALL_MACS2_PEAKS {
     ch_broad_comb_igg  = Channel.empty()
     ch_broad_comb_igg_filtered  = Channel.empty()
 
+    ch_merge_igg_bam_bai      = Channel.empty()
     ch_versions         = Channel.empty()
 
     if (!params.run_alignment){
@@ -209,13 +208,10 @@ workflow CALL_MACS2_PEAKS {
             .groupTuple()
         )
 
-        // generate bigwig for combined IgG
-        BAM_COVERAGE (
-            MERGE_BAM.out.bam
-                .join ( MERGE_BAM.out.bai)
-        )
-        ch_versions = ch_versions.mix(BAM_COVERAGE.out.versions)
-
+        // merge igg bam and bai, input for computing bigwig in summary_plots.nf
+        MERGE_BAM.out.bam
+            .join ( MERGE_BAM.out.bai)
+            .set { ch_merge_igg_bam_bai }
 
         // pair combined igg and target
         MERGE_BAM.out.bam // [ val(control_group), path(control_bam) ]
@@ -228,6 +224,7 @@ workflow CALL_MACS2_PEAKS {
             )
             .map { it -> [ it[1][1], it[1][2], it[0][1] ] } // EXAMPLE CHANNEL STRUCT: [[TARGET META], TARGET_BAM, CONTROL_BAM]
             .set { ch_bam_paired_comb_igg }
+
 
         // call peaks with combined igg
         MACS2_NARROW_COMB_IGG (
@@ -305,4 +302,6 @@ workflow CALL_MACS2_PEAKS {
     broad_filtered = ch_broad_filtered
     broad_comb_igg = ch_broad_comb_igg
     broad_comb_igg_filtered = ch_broad_comb_igg_filtered
+
+    merge_igg_bam_bai = ch_merge_igg_bam_bai
 }

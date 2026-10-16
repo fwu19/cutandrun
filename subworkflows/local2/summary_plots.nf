@@ -9,6 +9,7 @@ include { TORNADO_PLOTS                             } from "../../modules/local2
 include { UPDATE_PEAKS                              } from "../../modules/local2/update_peaks"
 include { TORNADO_PLOTS  as TORNADO_PLOTS_COMB_IGG              } from "../../modules/local2/tornado_plots"
 include { UPDATE_PEAKS as UPDATE_PEAKS_COMB_IGG                 } from "../../modules/local2/update_peaks"
+include { BAM_COVERAGE                                               } from "../../modules/local2/bam_coverage"
 
 workflow SUMMARY_PLOTS {
     take:
@@ -19,6 +20,7 @@ workflow SUMMARY_PLOTS {
     ch_conp_bed_comb_igg
     ch_conp_ann_comb_igg
     ch_dp_comb_igg
+    merge_igg_bam_bai
     use_igg
     gene_gtf
     gene_bed
@@ -106,6 +108,14 @@ workflow SUMMARY_PLOTS {
     }
 
     if ([ 'group', 'all', 'custom' ].any { it in use_igg }){
+        /*
+        * generate bigwig for combined IgG
+        */
+        BAM_COVERAGE (
+            merge_igg_bam_bai
+        )
+        ch_versions = ch_versions.mix(BAM_COVERAGE.out.versions)
+
         /*
         * Update peak bed files by adding peak annotation, differential peaks and so on
         */

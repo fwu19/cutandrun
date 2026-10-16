@@ -499,6 +499,7 @@ workflow CUTANDRUN {
     peaks_broad_filtered = Channel.empty()
     peaks_broad_comb_igg_filtered = Channel.empty()
     peaks_broad_comb_igg = Channel.empty()
+    merge_igg_bam_bai = Channel.empty()
     peaks_seacr_igg = Channel.empty()
     peaks_seacr_noigg = Channel.empty()
     peaks_seacr_filtered = Channel.empty()
@@ -535,6 +536,7 @@ workflow CUTANDRUN {
         peaks_broad_filtered = CALL_MACS2_PEAKS.out.broad_filtered
         peaks_broad_comb_igg_filtered = CALL_MACS2_PEAKS.out.broad_comb_igg_filtered
         peaks_broad_comb_igg = CALL_MACS2_PEAKS.out.broad_comb_igg
+        merge_igg_bam_bai = CALL_MACS2_PEAKS.out.merge_igg_bam_bai
         ch_software_versions = ch_software_versions.mix(CALL_MACS2_PEAKS.out.versions)
 
     }
@@ -645,6 +647,7 @@ workflow CUTANDRUN {
             ch_conp_bed_comb_igg,
             ch_conp_ann_comb_igg,
             ch_dp_comb_igg,
+            merge_igg_bam_bai,
             use_igg,
             params.gtf ? file(params.gtf, checkIfExists: true) : ch_dummy_file,
             params.gene_bed ? file(params.gene_bed, checkIfExists: true) : "$projectDir/assets/dummy_file.txt",
