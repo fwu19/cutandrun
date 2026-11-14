@@ -9,11 +9,10 @@ process GENERATE_REPORT_PROCESS_CONTROLS {
     input:
     path( samplesheet, stageAs: "sample_sheet.csv" )
     path( read_metrics )
-    path( "fragment_lengths/*" )
     path( "original_peaks/*")
     path( "original_peak_widths/*")
     path( "reads_in_peak/*" )
-    path( "replicated_peaks/*" )
+    path( "recalled_peaks/*" )
     path( "*" )
     path( "report/*" )
 
@@ -24,9 +23,6 @@ process GENERATE_REPORT_PROCESS_CONTROLS {
     script:
     """
     prepare_report_process_controls.r
-    mv report/*.Rmd .
-    render_report.r *.Rmd
-
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
         R: \$(R --version | head -n 1)

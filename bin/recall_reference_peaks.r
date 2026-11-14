@@ -79,4 +79,4 @@ for (rds in ref.rds){
 
 lapply(recall, bind_rows) %>% 
   bind_rows() %>% 
-  write.table(paste0(id, '.replicated_peaks.csv'), sep = ',', quote = F,row.names = F)
+  write.table(paste0(id, '.recalled_peaks.csv'), sep = ',', quote = F,row.names = F)

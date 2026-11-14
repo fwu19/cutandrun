@@ -11,7 +11,7 @@ process RECALL_REFERENCE_PEAKS {
 
 
     output:
-    tuple val(meta), path ( "*.csv" ), emit: csv
+    path ( "*.csv" ), emit: csv
     path ('versions.yml'), emit: versions
 
     script:

@@ -15,20 +15,21 @@ def summary_params = paramsSummaryMap(workflow)
 // Print parameter summary log to screen
 log.info logo + paramsSummaryLog(workflow) + citation
 
-// Check input path parameters to see if the files exist if they have been specified
-checkPathParamList = [
-    params.fasta,
-    params.gtf
-]
-for (param in checkPathParamList) { if (param) { file(param, checkIfExists: true) } }
+if (params.workflow == "cutandrun"){
+    // Check input path parameters to see if the files exist if they have been specified
+    checkPathParamList = [
+        params.fasta,
+        params.gtf
+    ]
+    for (param in checkPathParamList) { if (param) { file(param, checkIfExists: true) } }
 
-// Check spike-in
-checkPathParamList = [
+    // Check spike-in
+    checkPathParamList = [
         params.spikein_bowtie2,
         params.spikein_fasta
-]
-for (param in checkPathParamList) { if (param) { file(param, checkIfExists: true) } }
-
+    ]
+    for (param in checkPathParamList) { if (param) { file(param, checkIfExists: true) } }
+}
 
 // Check mandatory parameters that cannot be checked in the groovy lib as we want a channel for them
 ch_blacklist = Channel.empty()
@@ -486,75 +487,76 @@ workflow CUTANDRUN {
         ch_software_versions = ch_software_versions.mix(QC_READS.out.versions)
     }
 
-    /*
-     * SUBWORKFLOW: Call peaks from individual samples
-     */
-    peaks_narrow_igg = Channel.empty()
-    peaks_narrow_noigg = Channel.empty()
-    peaks_narrow_filtered = Channel.empty()
-    peaks_narrow_comb_igg_filtered = Channel.empty()
-    peaks_narrow_comb_igg = Channel.empty()
-    peaks_broad_igg = Channel.empty()
-    peaks_broad_noigg = Channel.empty()
-    peaks_broad_filtered = Channel.empty()
-    peaks_broad_comb_igg_filtered = Channel.empty()
-    peaks_broad_comb_igg = Channel.empty()
-    merge_igg_bam_bai = Channel.empty()
-    peaks_seacr_igg = Channel.empty()
-    peaks_seacr_noigg = Channel.empty()
-    peaks_seacr_filtered = Channel.empty()
-    peaks_seacr_comb_igg_filtered = Channel.empty()
-    peaks_seacr_comb_igg = Channel.empty()
-    if(params.run_peak_calling && params.workflow == "cutandrun") {
-        CALL_SEACR_PEAKS (
+    if (params.workflow == "cutandrun"){
+        /*
+         * SUBWORKFLOW: Call peaks from individual samples
+         */
+        peaks_narrow_igg = Channel.empty()
+        peaks_narrow_noigg = Channel.empty()
+        peaks_narrow_filtered = Channel.empty()
+        peaks_narrow_comb_igg_filtered = Channel.empty()
+        peaks_narrow_comb_igg = Channel.empty()
+        peaks_broad_igg = Channel.empty()
+            peaks_broad_noigg = Channel.empty()
+        peaks_broad_filtered = Channel.empty()
+        peaks_broad_comb_igg_filtered = Channel.empty()
+        peaks_broad_comb_igg = Channel.empty()
+        merge_igg_bam_bai = Channel.empty()
+        peaks_seacr_igg = Channel.empty()
+        peaks_seacr_noigg = Channel.empty()
+        peaks_seacr_filtered = Channel.empty()
+        peaks_seacr_comb_igg_filtered = Channel.empty()
+        peaks_seacr_comb_igg = Channel.empty()
+        if(params.run_peak_calling) {
+            CALL_SEACR_PEAKS (
             ch_bedgraph_markdup,
             ch_bedgraph_dedup,
             meta_combine_igg,
             use_igg,
             srcdir
-        )
-        peaks_seacr_igg = CALL_SEACR_PEAKS.out.seacr_igg
-        peaks_seacr_noigg = CALL_SEACR_PEAKS.out.seacr_noigg
-        peaks_seacr_filtered = CALL_SEACR_PEAKS.out.seacr_filtered
-        peaks_seacr_comb_igg_filtered = CALL_SEACR_PEAKS.out.seacr_comb_igg_filtered
-        peaks_seacr_comb_igg = CALL_SEACR_PEAKS.out.seacr_comb_igg
-        ch_software_versions = ch_software_versions.mix(CALL_SEACR_PEAKS.out.versions)
+            )
+            peaks_seacr_igg = CALL_SEACR_PEAKS.out.seacr_igg
+            peaks_seacr_noigg = CALL_SEACR_PEAKS.out.seacr_noigg
+            peaks_seacr_filtered = CALL_SEACR_PEAKS.out.seacr_filtered
+            peaks_seacr_comb_igg_filtered = CALL_SEACR_PEAKS.out.seacr_comb_igg_filtered
+            peaks_seacr_comb_igg = CALL_SEACR_PEAKS.out.seacr_comb_igg
+            ch_software_versions = ch_software_versions.mix(CALL_SEACR_PEAKS.out.versions)
 
-        CALL_MACS2_PEAKS (
+            CALL_MACS2_PEAKS (
             ch_samtools_bam_markdup,
             meta_combine_igg,
             use_igg,
             srcdir
-        )
-        peaks_narrow_igg = CALL_MACS2_PEAKS.out.narrow_igg
-        peaks_narrow_noigg = CALL_MACS2_PEAKS.out.narrow_noigg
-        peaks_narrow_filtered = CALL_MACS2_PEAKS.out.narrow_filtered
-        peaks_narrow_comb_igg_filtered = CALL_MACS2_PEAKS.out.narrow_comb_igg_filtered
-        peaks_narrow_comb_igg = CALL_MACS2_PEAKS.out.narrow_comb_igg
-        peaks_broad_igg = CALL_MACS2_PEAKS.out.broad_igg
-        peaks_broad_noigg = CALL_MACS2_PEAKS.out.broad_noigg
-        peaks_broad_filtered = CALL_MACS2_PEAKS.out.broad_filtered
-        peaks_broad_comb_igg_filtered = CALL_MACS2_PEAKS.out.broad_comb_igg_filtered
-        peaks_broad_comb_igg = CALL_MACS2_PEAKS.out.broad_comb_igg
-        merge_igg_bam_bai = CALL_MACS2_PEAKS.out.merge_igg_bam_bai
-        ch_software_versions = ch_software_versions.mix(CALL_MACS2_PEAKS.out.versions)
+            )
+            peaks_narrow_igg = CALL_MACS2_PEAKS.out.narrow_igg
+            peaks_narrow_noigg = CALL_MACS2_PEAKS.out.narrow_noigg
+            peaks_narrow_filtered = CALL_MACS2_PEAKS.out.narrow_filtered
+            peaks_narrow_comb_igg_filtered = CALL_MACS2_PEAKS.out.narrow_comb_igg_filtered
+            peaks_narrow_comb_igg = CALL_MACS2_PEAKS.out.narrow_comb_igg
+            peaks_broad_igg = CALL_MACS2_PEAKS.out.broad_igg
+            peaks_broad_noigg = CALL_MACS2_PEAKS.out.broad_noigg
+            peaks_broad_filtered = CALL_MACS2_PEAKS.out.broad_filtered
+            peaks_broad_comb_igg_filtered = CALL_MACS2_PEAKS.out.broad_comb_igg_filtered
+            peaks_broad_comb_igg = CALL_MACS2_PEAKS.out.broad_comb_igg
+            merge_igg_bam_bai = CALL_MACS2_PEAKS.out.merge_igg_bam_bai
+            ch_software_versions = ch_software_versions.mix(CALL_MACS2_PEAKS.out.versions)
 
-    }
+        }
 
 
-    /*
-    * SUBWORKFLOW: QC peaks
-    */
-    ch_original_peak_qc = Channel.empty()
-    ch_consensus_peak_qc = Channel.empty()
-    ch_conp_bed = Channel.empty()
-    ch_conp_ann = Channel.empty()
-    ch_original_peak_qc_comb_igg = Channel.empty()
-    ch_consensus_peak_qc_comb_igg = Channel.empty()
-    ch_conp_bed_comb_igg = Channel.empty()
-    ch_conp_ann_comb_igg = Channel.empty()
-    if (params.run_peak_qc){
-        QC_PEAKS(
+        /*
+        * SUBWORKFLOW: QC peaks
+        */
+        ch_original_peak_qc = Channel.empty()
+        ch_consensus_peak_qc = Channel.empty()
+        ch_conp_bed = Channel.empty()
+        ch_conp_ann = Channel.empty()
+        ch_original_peak_qc_comb_igg = Channel.empty()
+        ch_consensus_peak_qc_comb_igg = Channel.empty()
+        ch_conp_bed_comb_igg = Channel.empty()
+        ch_conp_ann_comb_igg = Channel.empty()
+        if (params.run_peak_qc){
+            QC_PEAKS(
             ch_read_qc,
             peaks_seacr_filtered,
             peaks_seacr_igg,
@@ -579,26 +581,26 @@ workflow CUTANDRUN {
             params.fasta,
             params.gtf ? file(params.gtf, checkIfExists: true) : ch_dummy_file,
             srcdir
-        )
-        ch_original_peak_qc = QC_PEAKS.out.original_peak_qc
-        ch_consensus_peak_qc = QC_PEAKS.out.consensus_peak_qc
-        ch_original_peak_qc_comb_igg = QC_PEAKS.out.original_peak_qc_comb_igg
-        ch_consensus_peak_qc_comb_igg = QC_PEAKS.out.consensus_peak_qc_comb_igg
-        ch_conp_bed = QC_PEAKS.out.conp_bed
-        ch_conp_bed_comb_igg = QC_PEAKS.out.conp_bed_comb_igg
-        ch_conp_ann = QC_PEAKS.out.conp_ann
-        ch_conp_ann_comb_igg = QC_PEAKS.out.conp_ann_comb_igg
-        ch_software_versions = ch_software_versions.mix(QC_PEAKS.out.versions)
-    }
+            )
+            ch_original_peak_qc = QC_PEAKS.out.original_peak_qc
+            ch_consensus_peak_qc = QC_PEAKS.out.consensus_peak_qc
+            ch_original_peak_qc_comb_igg = QC_PEAKS.out.original_peak_qc_comb_igg
+            ch_consensus_peak_qc_comb_igg = QC_PEAKS.out.consensus_peak_qc_comb_igg
+            ch_conp_bed = QC_PEAKS.out.conp_bed
+            ch_conp_bed_comb_igg = QC_PEAKS.out.conp_bed_comb_igg
+            ch_conp_ann = QC_PEAKS.out.conp_ann
+            ch_conp_ann_comb_igg = QC_PEAKS.out.conp_ann_comb_igg
+            ch_software_versions = ch_software_versions.mix(QC_PEAKS.out.versions)
+        }
 
 
-    /*
-    * SUBWORKFLOW: Call differential peaks from peaks using matched IgG controls
-    */
-    ch_dp = Channel.empty()
-    ch_dp_comb_igg = Channel.empty()
-    if (params.run_differential_peaks && params.comparison){
-        CALL_DIFFERENTIAL_PEAKS(
+        /*
+        * SUBWORKFLOW: Call differential peaks from peaks using matched IgG controls
+        */
+        ch_dp = Channel.empty()
+        ch_dp_comb_igg = Channel.empty()
+        if (params.run_differential_peaks && params.comparison){
+            CALL_DIFFERENTIAL_PEAKS(
             samplesheet,
             ch_conp_bed,
             samplesheet_combine_igg,
@@ -606,17 +608,17 @@ workflow CUTANDRUN {
             ch_samtools_bam,
             use_igg,
             srcdir
-        )
-        ch_dp = CALL_DIFFERENTIAL_PEAKS.out.dp
-        ch_dp_comb_igg = CALL_DIFFERENTIAL_PEAKS.out.dp_comb_igg
-        ch_software_versions = ch_software_versions.mix(CALL_DIFFERENTIAL_PEAKS.out.versions)
-    }
+            )
+            ch_dp = CALL_DIFFERENTIAL_PEAKS.out.dp
+            ch_dp_comb_igg = CALL_DIFFERENTIAL_PEAKS.out.dp_comb_igg
+            ch_software_versions = ch_software_versions.mix(CALL_DIFFERENTIAL_PEAKS.out.versions)
+        }
 
-    /*
-    * SUBWORKFLOW: Generate analysis report
-    */
-    if (params.run_reporting){
-        GENERATE_REPORT(
+        /*
+        * SUBWORKFLOW: Generate analysis report
+        */
+        if (params.run_reporting){
+            GENERATE_REPORT(
             ch_read_qc,
             samplesheet,
             ch_original_peak_qc,
@@ -629,17 +631,17 @@ workflow CUTANDRUN {
             use_igg,
             params.report_dir ? Channel.fromPath("${params.report_dir}", type: 'dir', checkIfExists: true) : Channel.fromPath("$projectDir/assets/local/report/", type: 'dir', checkIfExists: true),
             srcdir
-        )
-        ch_software_versions = ch_software_versions.mix(GENERATE_REPORT.out.versions)
+            )
+            ch_software_versions = ch_software_versions.mix(GENERATE_REPORT.out.versions)
 
-    }
+        }
 
 
-    /*
-    * SUBWORKFLOW: make heatmaps and other summary plots for peaks using matched IgG controls
-    */
-    if (params.run_summary_plots){
-        SUMMARY_PLOTS(
+        /*
+        * SUBWORKFLOW: make heatmaps and other summary plots for peaks using matched IgG controls
+        */
+        if (params.run_summary_plots){
+            SUMMARY_PLOTS(
             ch_bigwig_markdup,
             ch_conp_bed,
             ch_conp_ann,
@@ -652,10 +654,11 @@ workflow CUTANDRUN {
             params.gtf ? file(params.gtf, checkIfExists: true) : ch_dummy_file,
             params.gene_bed ? file(params.gene_bed, checkIfExists: true) : "$projectDir/assets/dummy_file.txt",
             srcdir
-        )
-        ch_software_versions = ch_software_versions.mix(SUMMARY_PLOTS.out.versions)
-    }
+            )
+            ch_software_versions = ch_software_versions.mix(SUMMARY_PLOTS.out.versions)
+        }
 
+    }
 
     /*
     * "process control" workflow: peak calling, QC and analysis report
@@ -691,12 +694,12 @@ workflow CUTANDRUN {
         if (params.run_peak_qc){
             ch_ref_peaks = params.ref_peaks ? Channel.fromPath("${params.ref_peaks}", type: "dir", checkIfExists: true) : Channel.empty()
             QC_PROCESS_CONTROLS(
-            samplesheet,
-            params.genome,
-            ch_samtools_bam,
-            ch_peaks_all,
-            ch_peaks_final,
-            ch_ref_peaks
+                samplesheet,
+                params.genome,
+                ch_samtools_bam,
+                ch_peaks_all,
+                ch_peaks_final,
+                ch_ref_peaks
             )
             ch_software_versions = ch_software_versions.mix(QC_PROCESS_CONTROLS.out.versions)
         }
@@ -708,11 +711,11 @@ workflow CUTANDRUN {
             GENERATE_REPORT_PROCESS_CONTROLS(
                 samplesheet,
                 ch_read_qc,
-                QC_PROCESS_CONTROLS.out.orig_csv.collect{it[1]},
-                QC_PROCESS_CONTROLS.out.orig_widths.collect{it[1]},
-                QC_PROCESS_CONTROLS.out.rip.collect{it[1]},
-                QC_PROCESS_CONTROLS.out.rep_csv.collect{it[1]},
-                params.saved_data ? Channel.fromPath("${params.saved_data}", type: "dir", checkIfExists: true) : Channel.empty(),
+                QC_PROCESS_CONTROLS.out.orig_csv.collect(),
+                QC_PROCESS_CONTROLS.out.orig_widths.collect(),
+                QC_PROCESS_CONTROLS.out.rip_csv.collect(),
+                QC_PROCESS_CONTROLS.out.recall_csv.collect(),
+                params.saved_data ? Channel.fromPath("${params.saved_data}", checkIfExists: true) : Channel.empty(),
                 params.report_rmd ? Channel.fromPath("${params.report_rmd}", checkIfExists: true) : Channel.empty()
             )
             ch_software_versions = ch_software_versions.mix(GENERATE_REPORT_PROCESS_CONTROLS.out.versions)
@@ -724,15 +727,7 @@ workflow CUTANDRUN {
     /*
     * Write output csv files with paths to important intermediate files for downstream analysis
     */
-    if (params.update == 'output'){
-        /*
-        UPDATE_OUTPUT(
-            samplesheet,
-            srcdir,
-            outdir
-        )
-        */
-    }else{
+    if (params.run_output_csv) {
 
         WRITE_OUTPUT_CSV(
             ch_samtools_bam_markdup.join(ch_samtools_bai_markdup),

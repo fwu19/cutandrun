@@ -8,17 +8,11 @@ library(GenomicRanges)
 
 args <- as.vector(commandArgs(T))
 
-input.files <- c('sample_sheet.csv', 'read_metrics.csv')
-if (sum(file.exists(input.files))<2){
-  stop ('Provide sample_sheet.csv and read_metrics.csv!')
-}
-
 input.dirs <- c(
-  'fragment_lengths',
   'original_peaks',
   'original_peak_widths',
   'reads_in_peak',
-  'replicated_peaks',
+  'recalled_peaks',
   'saved_data'
 )
   
@@ -31,41 +25,8 @@ sample_groups <- sort(unique(ss$sample_group))
 dat$ss <- ss
 
 ## reads dat ####
-{
-## get read metrics ####
-if (file.exists('read_metrics.csv')){
-  dat$meta <- read.csv('read_metrics.csv') %>% 
-    left_join(
-      ss %>% dplyr::select(id, group, sample_group, target, sample_replicate), 
-      by = 'id'
-    )
-  meta <- dat$meta # for plotting
-  
-}
-
-## get fragment lengths ####
-if (dir.exists('fragment_lengths')){
-  length.list <- list.files('fragment_lengths/', pattern = 'fragment_lengths', full.names = T, recursive = T)
-  
-  dat$frag_lens <- bind_rows(lapply(
-    length.list,
-    function(fname){
-      if(file.size(fname) > 1 ){
-        read.delim(fname, header = F, col.names = c('length','count'), colClasses = 'numeric') %>%
-          mutate(
-            weight = count/sum(count),
-            id = gsub('.fragment_lengths.txt','',basename(fname)))
-      }
-    })) %>% 
-    left_join(
-      dat$meta %>% dplyr::select(id,sample_group, target, sample_replicate),
-      by = 'id'
-    )
-  
-}
-  
-  
-}
+if (file.exists('read_qc.rds')){ dat <- c(dat, readRDS('read_qc.rds'))}
+meta <- dat$reads
 
 ## peaks dat ####
 {
@@ -84,7 +45,7 @@ if (dir.exists('original_peaks')){
       }
       )) %>% 
       left_join(
-        dat$meta %>% dplyr::select(id,sample_group, target, sample_replicate),
+        meta %>% dplyr::select(id,sample_group, target, sample_replicate),
         by = 'id'
       )
   }
@@ -129,7 +90,7 @@ if (dir.exists('reads_in_peak')){
       }
     })) %>% 
     left_join(
-      dat$meta %>% dplyr::select(id,sample_group, target, sample_replicate,bt2_total_aligned_target),
+      meta %>% dplyr::select(id,sample_group, target, sample_replicate,bt2_total_aligned_target),
       by = 'id'
     ) %>% 
     mutate(
@@ -148,9 +109,9 @@ if (dir.exists('reads_in_peak')){
 
 }
 
-## get metrics of replicated peaks ####
-if (dir.exists('replicated_peaks')){
-  rep.metrics <- list.files('replicated_peaks', full.names = T, pattern = 'replicated_peaks')
+## get metrics of recalled peaks ####
+if (dir.exists('recalled_peaks')){
+  rep.metrics <- list.files('recalled_peaks', full.names = T, pattern = 'recalled_peaks')
   if (length(rep.metrics) > 0){
     k <- file.size(rep.metrics) > 0
     if (sum(k) > 0){
@@ -182,8 +143,8 @@ add_new <- function(df0, df1){
   }
 }
 
-if (file.exists("saved_data/data.rds")){
-  dat.old <- readRDS("saved_data/data.rds")
+if (file.exists("saved_data.rds")){
+  dat.old <- readRDS("saved_data.rds")
   
   common.names <- intersect(names(dat), names(dat.old))
   dat[common.names] <- mapply(
@@ -194,3 +155,9 @@ if (file.exists("saved_data/data.rds")){
   
 }
 saveRDS(dat, 'data.rds')
+
+
+## Render report
+report_rmd <- list.files('report', pattern = '*.Rmd')
+file.copy(file.path('report', report_rmd), './')
+rmarkdown::render(report_rmd)

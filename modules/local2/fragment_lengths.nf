@@ -1,5 +1,5 @@
 process FRAGMENT_LENGTHS {
-    label "process_single"
+    memory '36GB'
 
     tag "Compute fragment lengths on ${meta.id}"
 
